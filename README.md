@@ -6,7 +6,7 @@ A self-hosted Retrieval-Augmented Generation system for ArXiv research papers. S
 
 **Measured result:** cross-encoder reranking raises context precision from 0.30 to 0.50 (95% interval +0.09 to +0.31) on 25 questions. Faithfulness, answer relevancy, and recall don't change measurably. Details in [EVALUATION.md](EVALUATION.md).
 
-**Runs entirely via `docker compose up`. No cloud infrastructure required.**
+**Runs locally via Docker Compose and a host Ollama instance. No cloud infrastructure required.**
 
 ---
 
@@ -70,10 +70,13 @@ A self-hosted Retrieval-Augmented Generation system for ArXiv research papers. S
 ### 1. Clone and configure
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/The-Pack-Man/arxiv-rag.git
 cd arxiv-rag
 cp .env.example .env
 # Edit .env and set OPENAI_API_KEY= (or leave blank to use Ollama)
+# On the host, with Ollama running:
+ollama pull llama3
+ollama pull qwen2.5:7b
 ```
 
 ### 2. Start everything
@@ -82,12 +85,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-First run takes 10–20 minutes because:
+The first run may take 10–20 minutes or longer, depending on downloads, hardware, and the arXiv API:
 - Docker builds all images and downloads base layers
 - Sentence-transformer and cross-encoder models are downloaded during build (~500 MB)
-- Ingestion service fetches and indexes 210 ArXiv papers (3 categories × 70 papers)
+- Ingestion service attempts to fetch up to 210 arXiv papers (3 categories × 70); overlap or fetch failures can reduce the count.
 
-**The backend won't start until ingestion is healthy** — `depends_on` with healthchecks ensures correct startup order.
+**The backend won't start until ingestion is healthy** — `depends_on` with healthchecks ensures correct startup order. Compose creates its own network; no external Traefik network or Docker API is needed. All published ports bind to loopback (`127.0.0.1`). This is a local demo with no application authentication; do not expose it to the internet.
 
 ### 3. Access the services
 
@@ -142,17 +145,13 @@ ARXIV_CATEGORIES=cs.LG,cs.AI,cs.CL,cs.CV,stat.ML
 PAPERS_PER_CATEGORY=70
 ```
 
-2. Trigger re-ingestion:
+2. Recreate the ingestion container to apply changed environment values and trigger ingestion on startup:
 
 ```bash
-curl -X POST http://arxiv.localhost/api/ingest
+docker compose up -d ingestion
 ```
 
-Or restart the ingestion container:
-
-```bash
-docker compose restart ingestion
-```
+If the configuration has not changed, trigger ingestion via `curl -X POST http://arxiv.localhost/api/ingest` instead.
 
 3. The ingestion service deduplicates by `arxiv_id` — already-indexed papers are skipped, only new ones are added.
 
@@ -294,3 +293,14 @@ docker compose exec ingestion curl -s localhost:8001/status
 | Reranking | ✓ local | ✓ local |
 
 *Requires Ollama running on host with `ollama pull llama3`
+
+
+## Tests
+
+Run the dependency-free citation regression from the repository root:
+
+```bash
+python -m unittest discover -s services/backend/tests -v
+```
+
+The [evaluation tests](EVALUATION.md#tests) require the evaluation dependencies; GitHub Actions runs both suites.

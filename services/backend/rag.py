@@ -147,23 +147,20 @@ async def run_rag_pipeline(
 
     latency_ms = int((time.monotonic() - t0) * 1000)
 
+    # Keep one citation per prompt chunk in order, including repeated papers.
     sources = []
-    seen_ids = set()
     for c in top:
         p = c["payload"]
-        aid = p.get("arxiv_id", "")
-        if aid not in seen_ids:
-            seen_ids.add(aid)
-            sources.append(
-                {
-                    "arxiv_id": aid,
-                    "title": p.get("title", ""),
-                    "authors": p.get("authors", []),
-                    "url": p.get("url", ""),
-                    "excerpt": p.get("chunk_text", "")[:300],
-                    "score": c.get("rerank_score", c["score"]),
-                }
-            )
+        sources.append(
+            {
+                "arxiv_id": p.get("arxiv_id", ""),
+                "title": p.get("title", ""),
+                "authors": p.get("authors", []),
+                "url": p.get("url", ""),
+                "excerpt": p.get("chunk_text", "")[:300],
+                "score": c.get("rerank_score", c["score"]),
+            }
+        )
 
     return {
         "answer": answer,

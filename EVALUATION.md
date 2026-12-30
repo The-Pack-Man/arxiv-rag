@@ -16,17 +16,17 @@ Both variants answered the same 25 questions, so they are compared question by q
 | Answer relevancy | 0.82 | 0.77 | −0.05 | −0.17 to +0.06 | 7 / 10 / 8 |
 
 **Reranking makes retrieval more precise and nothing else measurably.**
-- **Context precision:** the only difference whose interval excludes zero. Two thirds more of the chunks sent to the LLM are relevant, and reranking made it worse on only 2 of 25 questions.
-- **Recall:** unchanged, as expected. The reranker reorders the same 20 candidates, so it can't recover evidence that dense retrieval missed.
+- **Context precision:** the only difference whose interval excludes zero. The ranking-sensitive context-precision score rose by about 0.20; reranking made it worse on only 2 of 25 questions.
+- **Recall:** unchanged within uncertainty. Reranking can change which five candidates are selected, but it cannot recover evidence missing from the initial 20.
 - **Faithfulness and answer relevancy:** the movements are within noise at this sample size.
 
-**Recall is limited by the corpus, not the pipeline.** Ingestion pulls recent papers from three arXiv categories, while many test questions are about classic papers (RoPE, FlashAttention, FAISS, RLHF), which may not be indexed. Four questions have recall below 0.3 under both variants.
+**Corpus coverage likely limits recall.** Ingestion pulls recent papers from three arXiv categories, while many test questions are about classic papers (RoPE, FlashAttention, FAISS, RLHF), which may not be indexed. Four questions have recall below 0.3 under both variants.
 
 **When reranking hurts, it's precision without coverage.** Asked about the KL term in the RLHF objective, the reranker promoted a chunk about the KL term in a VAE objective. That's the best lexical match in an index that may not contain the RLHF paper, and the answer followed it. Asked how BERT and GPT differ, the reranked context made the model say the sources don't compare them directly. That's arguably more honest, but it scores 0 on relevancy.
 
 **An earlier version of this file was wrong.** It reported answer relevancy +19% from reranking. Those numbers were never produced by this code and were removed. The measured effect on relevancy is −0.05, within noise.
 
-**Limits:** 25 questions, one run, a 7B judge. Compare variants only under the same judge, and treat differences under about 0.1 as noise unless the interval says otherwise.
+**Limits:** 25 questions, one run, a 7B judge. Compare variants only under the same judge, and treat differences under about 0.1 as noise unless the interval says otherwise. The exact 551-paper index was not archived; ingestion fetches recent papers, so a fresh run may use a different corpus. The committed result artifacts reproduce the paired comparison, not the original retrieval run.
 
 ## Pipeline variants
 

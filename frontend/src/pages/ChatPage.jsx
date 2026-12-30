@@ -41,7 +41,7 @@ function Message({ msg }) {
             {showSources && (
               <div className="mt-1 space-y-1">
                 {msg.sources.map((s, i) => (
-                  <SourceCitation key={s.arxiv_id} source={s} index={i + 1} />
+                  <SourceCitation key={`${s.arxiv_id}-${i}`} source={s} index={i + 1} />
                 ))}
               </div>
             )}
